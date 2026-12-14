@@ -4,6 +4,7 @@ import { Award, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { gpmCertification, pmpCertification, otherCertifications } from '@/data/certificateData';
 
 interface CertificationImage {
   id: string;
@@ -15,6 +16,22 @@ interface CertificationImage {
   display_order: number;
   is_active: boolean;
 }
+
+// Built-in list shown when the database can't be reached or has no rows,
+// so the section never shows an error to visitors
+const fallbackCertifications: CertificationImage[] = [
+  ...[gpmCertification, pmpCertification].map((c, i) => ({ c, featured: true, order: i })),
+  ...otherCertifications.map((c, i) => ({ c, featured: false, order: i + 2 })),
+].map(({ c, featured, order }) => ({
+  id: `static-${c.id}`,
+  title: c.title,
+  date: c.date,
+  storage_path: '',
+  public_url: c.imageUrl,
+  is_featured: featured,
+  display_order: order,
+  is_active: true,
+}));
 
 // Defined outside Certifications so it keeps its state (e.g. image error) across re-renders
 const CertificationCard = ({ cert }: { cert: CertificationImage }) => {
@@ -66,8 +83,9 @@ export const Certifications = () => {
   const { t } = useLanguage();
 
   // Fetch certifications from database
-  const { data: certifications, isLoading, error } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['certifications'],
+    retry: 1,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('certification_images')
@@ -96,21 +114,11 @@ export const Certifications = () => {
     );
   }
 
-  // Show error state
   if (error) {
-    return (
-      <section id="certifications" className="section-padding relative z-10">
-        <div className="max-w-4xl mx-auto">
-          <h2 className="display-title text-center mb-16">
-            {t('certifications.title')}
-          </h2>
-          <div className="text-center py-20 text-red-400">
-            {t('error')}
-          </div>
-        </div>
-      </section>
-    );
+    console.error('Certifications could not be loaded, showing the built-in list:', error);
   }
+
+  const certifications = !error && data && data.length > 0 ? data : fallbackCertifications;
 
   // Separate featured and regular certifications
   const featuredCerts = certifications?.filter(cert => cert.is_featured) || [];
