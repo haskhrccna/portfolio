@@ -45,7 +45,7 @@ const Footer = () => {
               Site Visitors: <span className="font-medium text-ivory">{visitorCount}</span>
             </div>
             <div className="mt-1 font-mono text-xs">
-              Last updated: {new Date().toLocaleDateString()}
+              Last updated: {new Date(__BUILD_DATE__).toLocaleDateString()}
             </div>
           </div>
           <div className="text-sm text-stone sm:text-right">All Rights Reserved</div>

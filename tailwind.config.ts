@@ -1,5 +1,6 @@
 import { type Config } from "tailwindcss";
 import { fontFamily } from "tailwindcss/defaultTheme";
+import animate from "tailwindcss-animate";
 
 export default {
   darkMode: ["class"],
@@ -20,11 +21,20 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ["Inter var", ...fontFamily.sans],
-        display: ["Cal Sans", "Inter var", ...fontFamily.sans],
-        mono: ["JetBrains Mono", ...fontFamily.mono],
+        sans: ["Outfit", ...fontFamily.sans],
+        display: ["Instrument Serif", ...fontFamily.serif],
+        mono: ["IBM Plex Mono", ...fontFamily.mono],
       },
       colors: {
+        // Palette used by the redesigned site (gold on deep navy)
+        gold: {
+          DEFAULT: "#C6A46A",
+          soft: "#DCC497",
+        },
+        ivory: "#F4EFE6",
+        stone: "#A9A39A",
+        ink: "#0B0E14",
+        navy: "#111A2C",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
@@ -116,5 +126,5 @@ export default {
       },
     },
   },
-  plugins: ["tailwindcss-animate"],
+  plugins: [animate],
 } satisfies Config;
