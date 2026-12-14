@@ -4,11 +4,11 @@ name: Site Keep-Alive (Alternative)
 # This keeps both your site AND database active
 # Only enable ONE keep-alive workflow (either this or database-keepalive.yml)
 
+# The schedule is turned off: the URL below was never set (it pointed at a
+# placeholder), and fetching the static site does not touch Supabase anyway,
+# because the database is only queried by JavaScript in a visitor's browser.
+# database-keepalive.yml already pings Supabase directly.
 on:
-  schedule:
-    # Runs every 10 minutes
-    - cron: '*/10 * * * *'
-
   # Allow manual trigger from Actions tab
   workflow_dispatch:
 
@@ -21,8 +21,7 @@ jobs:
         run: |
           echo "🔄 Pinging website to keep site and database active..."
 
-          # Replace with your actual website URL
-          SITE_URL="https://yourusername.github.io/portfolio"
+          SITE_URL="https://profile.haskhr.us"
 
           # Get current timestamp
           TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")

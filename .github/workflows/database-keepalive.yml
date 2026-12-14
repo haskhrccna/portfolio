@@ -24,23 +24,6 @@ jobs:
           TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
           echo "Timestamp: $TIMESTAMP"
 
-          # Debug: Check if secrets are set (without revealing values)
-          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-          echo "Debug Information:"
-          if [ -z "${{ secrets.SUPABASE_URL }}" ]; then
-            echo "❌ SUPABASE_URL secret is NOT set or empty"
-          else
-            echo "✅ SUPABASE_URL secret is set (length: ${#SUPABASE_URL})"
-            echo "   URL starts with: ${SUPABASE_URL:0:20}..."
-          fi
-
-          if [ -z "${{ secrets.SUPABASE_ANON_KEY }}" ]; then
-            echo "❌ SUPABASE_ANON_KEY secret is NOT set or empty"
-          else
-            echo "✅ SUPABASE_ANON_KEY secret is set (length: ${#SUPABASE_ANON_KEY})"
-          fi
-          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-
           # Store secrets in variables to avoid repetition
           SUPABASE_URL="${{ secrets.SUPABASE_URL }}"
           SUPABASE_KEY="${{ secrets.SUPABASE_ANON_KEY }}"
@@ -48,6 +31,23 @@ jobs:
           # Trim any whitespace from secrets
           SUPABASE_URL=$(echo "$SUPABASE_URL" | xargs)
           SUPABASE_KEY=$(echo "$SUPABASE_KEY" | xargs)
+
+          # Debug: Check if secrets are set (without revealing values)
+          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+          echo "Debug Information:"
+          if [ -z "$SUPABASE_URL" ]; then
+            echo "❌ SUPABASE_URL secret is NOT set or empty"
+          else
+            echo "✅ SUPABASE_URL secret is set (length: ${#SUPABASE_URL})"
+            echo "   URL starts with: ${SUPABASE_URL:0:20}..."
+          fi
+
+          if [ -z "$SUPABASE_KEY" ]; then
+            echo "❌ SUPABASE_ANON_KEY secret is NOT set or empty"
+          else
+            echo "✅ SUPABASE_ANON_KEY secret is set (length: ${#SUPABASE_KEY})"
+          fi
+          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
           # Build the full URL - use a simple query that returns minimal data
           FULL_URL="${SUPABASE_URL}/rest/v1/visitors?select=id&limit=1"

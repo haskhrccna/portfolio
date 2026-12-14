@@ -1,4 +1,3 @@
-import React, { useState } from 'react';
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -41,9 +40,6 @@ interface ProjectPhoto {
 
 const ProjectImages = () => {
   const { t } = useTranslation();
-  const [currentSlide, setCurrentSlide] = useState(1);
-  const [totalSlides, setTotalSlides] = useState(0);
-
   // Fetch photos from database
   const { data: dbPhotos } = useQuery({
     queryKey: ["public-project-photos"],
@@ -76,16 +72,10 @@ const ProjectImages = () => {
         description: null
       }));
 
-  const handleSlideChange = (api: any) => {
-    if (!api) return;
-    setCurrentSlide(api.selectedScrollSnap() + 1);
-    setTotalSlides(api.scrollSnapList().length);
-  };
-
   return (
-    <section className="glass section-padding mb-20">
+    <section id="projects" className="glass section-padding relative z-10 mb-20">
       <div className="max-w-7xl mx-auto">
-        <h2 className="text-3xl font-bold text-white text-center mb-8 animate-on-scroll">
+        <h2 className="display-title text-center mb-8 animate-on-scroll">
           {t('projects.title')}
         </h2>
         <div className="animate-on-scroll">
@@ -95,7 +85,6 @@ const ProjectImages = () => {
               loop: true,
             }}
             className="w-full relative"
-            onSelect={handleSlideChange}
           >
             <CarouselContent className="-ml-2 md:-ml-4">
               {images.map((image, index) => (

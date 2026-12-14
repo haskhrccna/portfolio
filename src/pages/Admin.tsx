@@ -22,6 +22,9 @@ const Admin = () => {
   const navigate = useNavigate();
   const [selectedCountry, setSelectedCountry] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("analytics");
+  // Stays false until the signed-in user is confirmed as an admin, so the
+  // dashboard (and its data requests) never render for anyone else.
+  const [isAuthorized, setIsAuthorized] = useState(false);
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -45,7 +48,10 @@ const Admin = () => {
         console.error("Error or not admin:", error);
         toast.error("Unauthorized access");
         navigate("/");
+        return;
       }
+
+      setIsAuthorized(true);
     };
 
     checkAuth();
@@ -66,7 +72,8 @@ const Admin = () => {
       }
 
       return data;
-    }
+    },
+    enabled: isAuthorized,
   });
 
   const handleLogout = async () => {
@@ -84,6 +91,14 @@ const Admin = () => {
   const goHome = () => {
     navigate("/");
   };
+
+  if (!isAuthorized) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-stone">
+        Checking access...
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#0F0A1F] via-[#7B3FE4] to-[#4A1D96]">

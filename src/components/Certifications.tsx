@@ -16,6 +16,52 @@ interface CertificationImage {
   is_active: boolean;
 }
 
+// Defined outside Certifications so it keeps its state (e.g. image error) across re-renders
+const CertificationCard = ({ cert }: { cert: CertificationImage }) => {
+  const [imageError, setImageError] = useState(false);
+  // Featured certifications get larger width
+  const isFeatured = cert.is_featured;
+
+  return (
+    <Card
+      className="glass p-6 relative group cursor-pointer overflow-hidden
+        hover:bg-white/10 transition-all duration-300
+        hover:border-gold/30"
+    >
+      <div className="flex items-start space-x-4">
+        <div className={`${isFeatured ? 'w-48' : 'w-24'} h-24 flex-shrink-0 rounded-lg overflow-hidden bg-white/5
+          group-hover:animate-pulse transition-all duration-300 flex items-center justify-center`}>
+          {imageError ? (
+            <Award className="w-12 h-12 text-gold" />
+          ) : (
+            <img
+              src={cert.public_url}
+              alt={cert.title}
+              className="w-full h-full object-contain p-2 group-hover:scale-105 transition-transform duration-300"
+              onError={() => setImageError(true)}
+              loading="lazy"
+            />
+          )}
+        </div>
+      <div>
+        <h3 className="font-display text-lg font-bold text-ivory mb-3 tracking-tight 
+          group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r 
+          group-hover:from-gold group-hover:to-gold-soft transition-all duration-300">
+          {cert.title}
+        </h3>
+        <p className="font-mono text-sm text-stone group-hover:text-ivory transition-colors duration-300">
+          {cert.date}
+        </p>
+      </div>
+    </div>
+    {/* Sparkle effect overlay */}
+    <div className="absolute inset-0 -z-10 bg-gradient-to-r from-transparent via-white/10 to-transparent
+      translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000
+      group-hover:animate-spark-repeat"></div>
+    </Card>
+  );
+};
+
 export const Certifications = () => {
   const { t } = useLanguage();
 
@@ -34,61 +80,16 @@ export const Certifications = () => {
     }
   });
 
-  const CertificationCard = ({ cert }: { cert: CertificationImage }) => {
-    const [imageError, setImageError] = useState(false);
-    // Featured certifications get larger width
-    const isFeatured = cert.is_featured;
-
-    return (
-      <Card
-        className="glass p-6 relative group cursor-pointer overflow-hidden
-          hover:bg-white/20 transition-all duration-300
-          hover:border-white/40"
-      >
-        <div className="flex items-start space-x-4">
-          <div className={`${isFeatured ? 'w-48' : 'w-24'} h-24 flex-shrink-0 rounded-lg overflow-hidden bg-white/5
-            group-hover:animate-pulse transition-all duration-300 flex items-center justify-center`}>
-            {imageError ? (
-              <Award className="w-12 h-12 text-purple-400" />
-            ) : (
-              <img
-                src={cert.public_url}
-                alt={cert.title}
-                className="w-full h-full object-contain p-2 group-hover:scale-105 transition-transform duration-300"
-                onError={() => setImageError(true)}
-                loading="lazy"
-              />
-            )}
-          </div>
-        <div>
-          <h3 className="font-display text-lg font-bold text-white mb-3 tracking-tight 
-            group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r 
-            group-hover:from-purple-400 group-hover:to-pink-600 transition-all duration-300">
-            {cert.title}
-          </h3>
-          <p className="font-mono text-sm text-gray-300 group-hover:text-white transition-colors duration-300">
-            {cert.date}
-          </p>
-        </div>
-      </div>
-      {/* Sparkle effect overlay */}
-      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-transparent via-white/10 to-transparent
-        translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000
-        group-hover:animate-spark-repeat"></div>
-      </Card>
-    );
-  };
-
   // Show loading state
   if (isLoading) {
     return (
-      <section id="certifications" className="section-padding">
+      <section id="certifications" className="section-padding relative z-10">
         <div className="max-w-4xl mx-auto">
-          <h2 className="font-display text-4xl font-bold text-center mb-16 tracking-tight">
+          <h2 className="display-title text-center mb-16">
             {t('certifications.title')}
           </h2>
           <div className="flex justify-center items-center py-20">
-            <Loader2 className="w-8 h-8 animate-spin text-purple-400" />
+            <Loader2 className="w-8 h-8 animate-spin text-gold" />
           </div>
         </div>
       </section>
@@ -98,9 +99,9 @@ export const Certifications = () => {
   // Show error state
   if (error) {
     return (
-      <section id="certifications" className="section-padding">
+      <section id="certifications" className="section-padding relative z-10">
         <div className="max-w-4xl mx-auto">
-          <h2 className="font-display text-4xl font-bold text-center mb-16 tracking-tight">
+          <h2 className="display-title text-center mb-16">
             {t('certifications.title')}
           </h2>
           <div className="text-center py-20 text-red-400">
@@ -116,9 +117,9 @@ export const Certifications = () => {
   const regularCerts = certifications?.filter(cert => !cert.is_featured) || [];
 
   return (
-    <section id="certifications" className="section-padding">
+    <section id="certifications" className="section-padding relative z-10">
       <div className="max-w-4xl mx-auto">
-        <h2 className="font-display text-4xl font-bold text-center mb-16 tracking-tight">
+        <h2 className="display-title text-center mb-16">
           {t('certifications.title')}
         </h2>
 

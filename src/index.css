@@ -3,37 +3,163 @@
 @tailwind utilities;
 
 @layer base {
-  body {
-    @apply min-h-screen text-white;
-    background: linear-gradient(-45deg, #1a1a2e, #16213e, #0f3460, #533483);
-    background-size: 400% 400%;
-    animation: gradient 15s ease infinite;
+  /* Theme variables used by the shadcn/ui components (dark navy + gold) */
+  :root {
+    --background: 222 47% 5%;
+    --foreground: 38 38% 93%;
+    --card: 222 40% 9%;
+    --card-foreground: 38 38% 93%;
+    --popover: 220 44% 12%;
+    --popover-foreground: 38 38% 93%;
+    --primary: 38 45% 60%;
+    --primary-foreground: 222 47% 5%;
+    --secondary: 220 30% 16%;
+    --secondary-foreground: 38 38% 93%;
+    --muted: 220 30% 16%;
+    --muted-foreground: 36 7% 64%;
+    --accent: 220 30% 18%;
+    --accent-foreground: 38 38% 93%;
+    --destructive: 0 63% 50%;
+    --destructive-foreground: 38 38% 93%;
+    --border: 220 20% 20%;
+    --input: 220 20% 22%;
+    --ring: 38 45% 60%;
+    --radius: 0.75rem;
   }
-}
 
-@keyframes gradient {
-  0% {
-    background-position: 0% 50%;
+  * {
+    @apply border-border;
   }
-  50% {
-    background-position: 100% 50%;
+
+  html {
+    scroll-behavior: smooth;
   }
-  100% {
-    background-position: 0% 50%;
+
+  /* Keep section headings clear of the fixed top navigation when jumping to an anchor */
+  section[id] {
+    scroll-margin-top: 5rem;
+  }
+
+  body {
+    @apply min-h-screen bg-ink font-sans text-ivory antialiased;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
   }
 }
 
 @layer components {
   .glass {
-    @apply bg-white/10 backdrop-blur-lg border border-white/20 rounded-2xl;
+    @apply rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-lg;
+    box-shadow: 0 10px 40px -12px rgba(0, 0, 0, 0.55);
   }
-  
+
   .section-padding {
     @apply py-12 px-4 sm:py-16 sm:px-6 lg:py-20 lg:px-8;
   }
 
   .container-width {
     @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+
+  /* Small uppercase label above section titles */
+  .eyebrow {
+    @apply font-mono text-xs uppercase tracking-[0.2em] text-gold;
+  }
+
+  .display-title {
+    @apply font-display text-4xl leading-tight text-ivory sm:text-5xl;
+  }
+
+  /* Thin gold divider under titles */
+  .gold-rule {
+    @apply h-px w-20 origin-center bg-gradient-to-r from-transparent via-gold to-transparent;
+  }
+
+  /* Portrait ring around the hero avatar */
+  .portrait-frame {
+    @apply relative rounded-full p-2;
+  }
+
+  .portrait-frame::before {
+    content: "";
+    @apply absolute inset-0 rounded-full border border-gold/30;
+    box-shadow: 0 0 60px -10px rgba(198, 164, 106, 0.35);
+  }
+
+  .img-reveal {
+    animation: img-reveal 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* Fixed decorative background behind all pages */
+  .ambient-root {
+    @apply pointer-events-none fixed inset-0 overflow-hidden;
+    z-index: -1;
+    background: radial-gradient(ellipse at top, #111a2c 0%, #0b0e14 60%);
+  }
+
+  .ambient-grid {
+    @apply absolute inset-0;
+    background-image:
+      linear-gradient(rgba(198, 164, 106, 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(198, 164, 106, 0.05) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+  }
+
+  .ambient-orb {
+    @apply absolute rounded-full;
+    filter: blur(90px);
+    opacity: 0.35;
+    animation: ambient-drift 24s ease-in-out infinite alternate;
+  }
+
+  .ambient-orb--gold {
+    top: -10%;
+    left: -10%;
+    width: 45vw;
+    height: 45vw;
+    background: rgba(198, 164, 106, 0.35);
+  }
+
+  .ambient-orb--navy {
+    bottom: -15%;
+    right: -10%;
+    width: 55vw;
+    height: 55vw;
+    background: rgba(40, 70, 120, 0.5);
+    animation-delay: -12s;
+  }
+}
+
+@keyframes img-reveal {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes ambient-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(6vw, 4vh, 0) scale(1.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-orb,
+  .img-reveal {
+    animation: none;
   }
 }
 
@@ -48,25 +174,16 @@
   transform: translateY(0);
 }
 
-/* Enhanced glass effect for cards */
-.glass {
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
-}
-
 /* Mobile-first responsive design utilities */
 @layer utilities {
   .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-pink-600;
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-gold to-gold-soft;
   }
-  
+
   .mobile-container {
     @apply w-full px-4 sm:px-6 lg:px-8 mx-auto max-w-7xl;
   }
-  
+
   .section-title {
     @apply text-2xl sm:text-3xl lg:text-4xl font-bold text-center mb-8 sm:mb-12;
   }
