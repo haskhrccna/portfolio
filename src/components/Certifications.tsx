@@ -4,7 +4,7 @@ import { Award, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { gpmCertification, pmpCertification, otherCertifications } from '@/data/certificateData';
+import { csppCertification, cpmaiCertification, gpmCertification, pmpCertification, otherCertifications } from '@/data/certificateData';
 
 interface CertificationImage {
   id: string;
@@ -20,8 +20,8 @@ interface CertificationImage {
 // Built-in list shown when the database can't be reached or has no rows,
 // so the section never shows an error to visitors
 const fallbackCertifications: CertificationImage[] = [
-  ...[gpmCertification, pmpCertification].map((c, i) => ({ c, featured: true, order: i })),
-  ...otherCertifications.map((c, i) => ({ c, featured: false, order: i + 2 })),
+  ...[csppCertification, cpmaiCertification, gpmCertification, pmpCertification].map((c, i) => ({ c, featured: true, order: i })),
+  ...otherCertifications.map((c, i) => ({ c, featured: false, order: i + 4 })),
 ].map(({ c, featured, order }) => ({
   id: `static-${c.id}`,
   title: c.title,
