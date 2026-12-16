@@ -5,6 +5,20 @@ interface Certificate {
   imageUrl: string;
 }
 
+export const csppCertification: Certificate = {
+  id: 10,
+  title: "Certified Sustainable Project Professional (CSPP™)",
+  date: "June 2026",
+  imageUrl: "/images/certifications/cspp-badge.png"
+};
+
+export const cpmaiCertification: Certificate = {
+  id: 11,
+  title: "PMI Certified Professional in Managing AI (PMI-CPMAI™)",
+  date: "May 2026",
+  imageUrl: "/images/certifications/pmi-cpmai-badge.png"
+};
+
 export const gpmCertification: Certificate = {
   id: 9,
   title: "Certified Green Project Manager (GPM-b™)",
@@ -20,18 +34,6 @@ export const pmpCertification: Certificate = {
 };
 
 export const otherCertifications: Certificate[] = [
-  {
-    id: 10,
-    title: "Certified Sustainable Project Professional (CSPP™)",
-    date: "June 2026",
-    imageUrl: "/images/certifications/cspp-badge.png"
-  },
-  {
-    id: 11,
-    title: "PMI Certified Professional in Managing AI (PMI-CPMAI™)",
-    date: "May 2026",
-    imageUrl: "/images/certifications/pmi-cpmai-badge.png"
-  },
   {
     id: 1,
     title: "HashiCorp Certified: Terraform Associate (003)",
