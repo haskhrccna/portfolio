@@ -1,13 +1,22 @@
 name: Database Keep-Alive
 
-# Run every 15 minutes to keep Supabase project active
+# Keeps the free Supabase project from pausing. Supabase pauses a free
+# project after 7 days with no requests, so one ping an hour is plenty.
 on:
   schedule:
-    # Runs every 15 minutes (less aggressive to avoid rate limits)
-    - cron: '*/15 * * * *'
+    # Minute 17 of every hour. GitHub drops or delays more scheduled runs at
+    # the top of the hour, so an off-peak minute is more reliable.
+    - cron: '17 * * * *'
 
   # Allow manual trigger from Actions tab
   workflow_dispatch:
+
+# GitHub turns off scheduled workflows after 60 days with no commits to the
+# repository. That is why this job stopped on 11 April 2026. The last step
+# re-enables this workflow through the API on every run, which keeps it on.
+permissions:
+  actions: write
+  contents: read
 
 jobs:
   ping-database:
@@ -27,6 +36,16 @@ jobs:
           # Store secrets in variables to avoid repetition
           SUPABASE_URL="${{ secrets.SUPABASE_URL }}"
           SUPABASE_KEY="${{ secrets.SUPABASE_ANON_KEY }}"
+
+          # Fall back to the site's own public URL and publishable key (the same
+          # values as src/integrations/supabase/client.ts), so the ping still
+          # works if the repository secrets are missing.
+          if [ -z "$SUPABASE_URL" ]; then
+            SUPABASE_URL="https://cshzkslgkjuwdmfjcdzp.supabase.co"
+          fi
+          if [ -z "$SUPABASE_KEY" ]; then
+            SUPABASE_KEY="sb_publishable_RVDXEbBr9ZRAD7PBUfR6ug_w2UqKxnu"
+          fi
 
           # Trim any whitespace from secrets
           SUPABASE_URL=$(echo "$SUPABASE_URL" | xargs)
@@ -133,6 +152,18 @@ jobs:
           fi
 
           echo "Keep-alive ping completed at $TIMESTAMP"
+
+      - name: Keep this workflow enabled
+        # Re-enabling an active workflow resets GitHub's 60-day inactivity
+        # timer, so the schedule is not switched off when the repo is quiet.
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X PUT \
+            "repos/${{ github.repository }}/actions/workflows/database-keepalive.yml/enable" \
+            && echo "✅ Workflow kept enabled"
 
       - name: Report Status
         if: always()
