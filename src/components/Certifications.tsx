@@ -45,8 +45,8 @@ const CertificationCard = ({ cert }: { cert: CertificationImage }) => {
         hover:bg-white/10 transition-all duration-300
         hover:border-gold/30"
     >
-      <div className="flex items-start space-x-4">
-        <div className={`${isFeatured ? 'w-48' : 'w-24'} h-24 flex-shrink-0 rounded-lg overflow-hidden bg-white/5
+      <div className={`flex ${isFeatured ? 'items-center' : 'items-start'} space-x-4`}>
+        <div className={`${isFeatured ? 'w-32 h-32 sm:w-40 sm:h-40' : 'w-24 h-24'} flex-shrink-0 rounded-lg overflow-hidden bg-white/5
           group-hover:animate-pulse transition-all duration-300 flex items-center justify-center`}>
           {imageError ? (
             <Award className="w-12 h-12 text-gold" />
@@ -54,7 +54,7 @@ const CertificationCard = ({ cert }: { cert: CertificationImage }) => {
             <img
               src={cert.public_url}
               alt={cert.title}
-              className="w-full h-full object-contain p-2 group-hover:scale-105 transition-transform duration-300"
+              className={`w-full h-full object-contain ${isFeatured ? 'p-1' : 'p-2'} group-hover:scale-105 transition-transform duration-300`}
               onError={() => setImageError(true)}
               loading="lazy"
             />
