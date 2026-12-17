@@ -92,6 +92,18 @@ export type Database = {
       }
       visitors: {
         Row: {
+          browser: string | null
+          device: string | null
+          language: string | null
+          os: string | null
+          referrer_host: string | null
+          session_id: string | null
+          source: string | null
+          timezone: string | null
+          utm_campaign: string | null
+          utm_medium: string | null
+          utm_source: string | null
+          duration_seconds: number | null
           city: string | null
           country: string | null
           id: string
@@ -101,6 +113,18 @@ export type Database = {
           visitor_number: number
         }
         Insert: {
+          browser?: string | null
+          device?: string | null
+          language?: string | null
+          os?: string | null
+          referrer_host?: string | null
+          session_id?: string | null
+          source?: string | null
+          timezone?: string | null
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          duration_seconds?: number | null
           city?: string | null
           country?: string | null
           id?: string
@@ -110,6 +134,18 @@ export type Database = {
           visitor_number?: number
         }
         Update: {
+          browser?: string | null
+          device?: string | null
+          language?: string | null
+          os?: string | null
+          referrer_host?: string | null
+          session_id?: string | null
+          source?: string | null
+          timezone?: string | null
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          duration_seconds?: number | null
           city?: string | null
           country?: string | null
           id?: string
@@ -142,6 +178,18 @@ export type Database = {
       }
     }
     Functions: {
+      get_visitor_count: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      record_visit_duration: {
+        Args: {
+          p_id: string
+          p_session_id: string
+          p_seconds: number
+        }
+        Returns: undefined
+      }
       is_admin: {
         Args: {
           user_id: string

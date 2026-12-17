@@ -1,33 +1,13 @@
 import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { trackVisitor } from "@/utils/visitorTracking";
+import { trackVisitor, getVisitorCount } from "@/utils/visitorTracking";
 
 const Footer = () => {
   const [visitorCount, setVisitorCount] = useState<number>(0);
 
   useEffect(() => {
     const initializeVisitor = async () => {
-      console.log("Initializing visitor tracking in Footer");
-
       await trackVisitor();
-
-      try {
-        console.log("Fetching visitor count from Supabase");
-        const { count, error } = await supabase
-          .from("visitors")
-          .select("*", { count: "exact", head: true });
-
-        if (error) {
-          console.error("Error fetching visitor count:", error);
-          throw error;
-        }
-
-        console.log("Successfully fetched visitor count:", count);
-        setVisitorCount(count || 0);
-      } catch (error) {
-        console.error("Error in visitor count fetch:", error);
-        setVisitorCount(0);
-      }
+      setVisitorCount(await getVisitorCount());
     };
 
     initializeVisitor();
