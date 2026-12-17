@@ -1,13 +1,28 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { toast } from "sonner";
+import {
+  Activity,
+  Archive,
+  BarChart3,
+  Database,
+  ExternalLink,
+  FolderOpen,
+  Image,
+  LogOut,
+  Mail,
+  Menu,
+  Settings,
+  Users,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { AdminSettings } from "@/components/admin/AdminSettings";
-import { VisitorsTable } from "@/components/admin/VisitorsTable";
 import { VisitorsChart } from "@/components/admin/VisitorsChart";
 import { KeyIndicators } from "@/components/admin/KeyIndicators";
+import { AudienceBreakdown } from "@/components/admin/AudienceBreakdown";
 import { ContactMessages } from "@/components/admin/ContactMessages";
 import { DataExport } from "@/components/admin/DataExport";
 import { VisitorManagement } from "@/components/admin/VisitorManagement";
@@ -15,219 +30,280 @@ import { ActivityLog } from "@/components/admin/ActivityLog";
 import { PhotoGallery } from "@/components/admin/PhotoGallery";
 import { MediaLibrary } from "@/components/admin/MediaLibrary";
 import { BackupRestore } from "@/components/admin/BackupRestore";
-import { toast } from "sonner";
-import { BarChart3, MessageSquare, Database, Users, Activity, Settings, Home, LogOut, Image, FolderOpen, Archive } from "lucide-react";
+import type { VisitorRow } from "@/components/admin/analytics";
+
+type SectionId =
+  | "overview"
+  | "visitors"
+  | "activity"
+  | "messages"
+  | "media"
+  | "gallery"
+  | "backup"
+  | "export"
+  | "settings";
+
+const NAV: { group: string; items: { id: SectionId; label: string; icon: LucideIcon }[] }[] = [
+  {
+    group: "Insights",
+    items: [
+      { id: "overview", label: "Overview", icon: BarChart3 },
+      { id: "visitors", label: "Visitors", icon: Users },
+      { id: "activity", label: "Activity", icon: Activity },
+    ],
+  },
+  { group: "Inbox", items: [{ id: "messages", label: "Messages", icon: Mail }] },
+  {
+    group: "Content",
+    items: [
+      { id: "media", label: "Media library", icon: FolderOpen },
+      { id: "gallery", label: "Project photos", icon: Image },
+    ],
+  },
+  {
+    group: "System",
+    items: [
+      { id: "backup", label: "Backup", icon: Archive },
+      { id: "export", label: "Export", icon: Database },
+      { id: "settings", label: "Settings", icon: Settings },
+    ],
+  },
+];
+
+const TITLES: Record<SectionId, { title: string; subtitle: string }> = {
+  overview: { title: "Overview", subtitle: "How your portfolio is doing" },
+  visitors: { title: "Visitors", subtitle: "Every recorded visit" },
+  activity: { title: "Activity", subtitle: "Recent events on the site" },
+  messages: { title: "Messages", subtitle: "Notes sent through the contact form" },
+  media: { title: "Media library", subtitle: "Images used across the site" },
+  gallery: { title: "Project photos", subtitle: "Photos shown in the project gallery" },
+  backup: { title: "Backup", subtitle: "Save and restore site data" },
+  export: { title: "Export", subtitle: "Download data as files" },
+  settings: { title: "Settings", subtitle: "Site options" },
+};
 
 const Admin = () => {
   const navigate = useNavigate();
-  const [selectedCountry, setSelectedCountry] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState("analytics");
+  const [section, setSection] = useState<SectionId>("overview");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [email, setEmail] = useState<string | null>(null);
   // Stays false until the signed-in user is confirmed as an admin, so the
   // dashboard (and its data requests) never render for anyone else.
   const [isAuthorized, setIsAuthorized] = useState(false);
 
   useEffect(() => {
     const checkAuth = async () => {
-      console.log("Checking authentication...");
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
       if (!user) {
-        console.log("No user found, redirecting to login");
         navigate("/login");
         return;
       }
 
-      console.log("User found, checking admin status...");
-      const { data: isAdmin, error } = await supabase.rpc('is_admin', {
-        user_id: user.id
-      });
-
-      console.log("Admin check result:", { isAdmin, error });
-
+      const { data: isAdmin, error } = await supabase.rpc("is_admin", { user_id: user.id });
       if (error || !isAdmin) {
-        console.error("Error or not admin:", error);
         toast.error("Unauthorized access");
+        await supabase.auth.signOut();
         navigate("/");
         return;
       }
 
+      setEmail(user.email ?? null);
       setIsAuthorized(true);
     };
 
     checkAuth();
   }, [navigate]);
 
-  const { data: visitorData } = useQuery({
+  const { data: visitorData, isLoading } = useQuery({
     queryKey: ["visitor-data"],
     queryFn: async () => {
-      console.log("Fetching visitor data...");
       const { data, error } = await supabase
-        .from('visitors')
-        .select('*')
-        .order('visited_at', { ascending: false });
+        .from("visitors")
+        .select("*")
+        .order("visited_at", { ascending: false });
+      if (error) throw error;
+      return data as VisitorRow[];
+    },
+    enabled: isAuthorized,
+  });
 
-      if (error) {
-        console.error("Error fetching visitor data:", error);
-        throw error;
-      }
-
-      return data;
+  const { data: messageCount } = useQuery({
+    queryKey: ["admin-message-count"],
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("contact_messages")
+        .select("*", { count: "exact", head: true });
+      if (error) throw error;
+      return count ?? 0;
     },
     enabled: isAuthorized,
   });
 
   const handleLogout = async () => {
-    console.log("Logging out...");
     const { error } = await supabase.auth.signOut();
     if (error) {
-      console.error("Error during logout:", error);
-      toast.error("Error during logout");
+      toast.error("Couldn't sign out. Please try again.");
       return;
     }
-    toast.success("Logged out successfully");
-    navigate("/");
-  };
-
-  const goHome = () => {
+    toast.success("Signed out");
     navigate("/");
   };
 
   if (!isAuthorized) {
     return (
-      <div className="flex min-h-screen items-center justify-center text-stone">
-        Checking access...
+      <div className="flex min-h-screen items-center justify-center bg-ink">
+        <div className="flex items-center gap-3 text-stone">
+          <span className="h-4 w-4 animate-spin rounded-full border-2 border-gold border-t-transparent" />
+          Checking access…
+        </div>
       </div>
     );
   }
 
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-[#0F0A1F] via-[#7B3FE4] to-[#4A1D96]">
-      <div className="container mx-auto p-4 md:p-8">
-        <div className="space-y-6">
-          {/* Header */}
-          <div className="flex justify-between items-center flex-wrap gap-4">
-            <h1 className="text-3xl font-bold text-white">Admin Dashboard</h1>
-            <div className="flex gap-2">
-              <Button
-                onClick={goHome}
-                variant="outline"
-                className="bg-white/10 text-white hover:bg-white/20 border-white/20"
-              >
-                <Home className="h-4 w-4 mr-2" />
-                Home
-              </Button>
-              <Button
-                onClick={handleLogout}
-                variant="outline"
-                className="bg-white/10 text-white hover:bg-white/20 border-white/20"
-              >
-                <LogOut className="h-4 w-4 mr-2" />
-                Logout
-              </Button>
-            </div>
-          </div>
+  const visitors = visitorData ?? [];
 
-          {/* Key Indicators - Always Visible */}
-          <KeyIndicators />
-
-          {/* Tabbed Interface */}
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-            <TabsList className="glass w-full md:w-auto grid grid-cols-3 md:flex md:grid-cols-none gap-2">
-              <TabsTrigger value="analytics" className="data-[state=active]:bg-white/20">
-                <BarChart3 className="h-4 w-4 mr-2" />
-                <span className="hidden md:inline">Analytics</span>
-              </TabsTrigger>
-              <TabsTrigger value="activity" className="data-[state=active]:bg-white/20">
-                <Activity className="h-4 w-4 mr-2" />
-                <span className="hidden md:inline">Activity</span>
-              </TabsTrigger>
-              <TabsTrigger value="visitors" className="data-[state=active]:bg-white/20">
-                <Users className="h-4 w-4 mr-2" />
-                <span className="hidden md:inline">Visitors</span>
-              </TabsTrigger>
-              <TabsTrigger value="messages" className="data-[state=active]:bg-white/20">
-                <MessageSquare className="h-4 w-4 mr-2" />
-                <span className="hidden md:inline">Messages</span>
-              </TabsTrigger>
-              <TabsTrigger value="media" className="data-[state=active]:bg-white/20">
-                <FolderOpen className="h-4 w-4 mr-2" />
-                <span className="hidden md:inline">Media</span>
-              </TabsTrigger>
-              <TabsTrigger value="photos" className="data-[state=active]:bg-white/20">
-                <Image className="h-4 w-4 mr-2" />
-                <span className="hidden md:inline">Gallery</span>
-              </TabsTrigger>
-              <TabsTrigger value="backup" className="data-[state=active]:bg-white/20">
-                <Archive className="h-4 w-4 mr-2" />
-                <span className="hidden md:inline">Backup</span>
-              </TabsTrigger>
-              <TabsTrigger value="export" className="data-[state=active]:bg-white/20">
-                <Database className="h-4 w-4 mr-2" />
-                <span className="hidden md:inline">Export</span>
-              </TabsTrigger>
-              <TabsTrigger value="settings" className="data-[state=active]:bg-white/20">
-                <Settings className="h-4 w-4 mr-2" />
-                <span className="hidden md:inline">Settings</span>
-              </TabsTrigger>
-            </TabsList>
-
-            {/* Analytics Tab */}
-            <TabsContent value="analytics" className="space-y-6">
-              <VisitorsChart
-                visitors={visitorData || []}
-                onCountrySelect={setSelectedCountry}
-                selectedCountry={selectedCountry}
-              />
-              <VisitorsTable
-                visitors={visitorData || []}
-                selectedCountry={selectedCountry}
-              />
-            </TabsContent>
-
-            {/* Activity Tab */}
-            <TabsContent value="activity" className="space-y-6">
-              <ActivityLog />
-            </TabsContent>
-
-            {/* Visitors Tab */}
-            <TabsContent value="visitors" className="space-y-6">
-              <VisitorManagement />
-            </TabsContent>
-
-            {/* Messages Tab */}
-            <TabsContent value="messages" className="space-y-6">
-              <ContactMessages />
-            </TabsContent>
-
-            {/* Media Library Tab */}
-            <TabsContent value="media" className="space-y-6">
-              <MediaLibrary />
-            </TabsContent>
-
-            {/* Photo Gallery Tab */}
-            <TabsContent value="photos" className="space-y-6">
-              <PhotoGallery />
-            </TabsContent>
-
-            {/* Backup & Restore Tab */}
-            <TabsContent value="backup" className="space-y-6">
-              <BackupRestore />
-            </TabsContent>
-
-            {/* Export Tab */}
-            <TabsContent value="export" className="space-y-6">
-              <DataExport />
-            </TabsContent>
-
-            {/* Settings Tab */}
-            <TabsContent value="settings" className="space-y-6">
-              <div className="glass p-6 rounded-lg">
-                <h2 className="text-xl font-semibold text-white mb-4">Site Settings</h2>
-                <AdminSettings />
-              </div>
-            </TabsContent>
-          </Tabs>
+  const navList = (
+    <nav className="flex flex-1 flex-col gap-6 overflow-y-auto px-3 py-6">
+      {NAV.map(({ group, items }) => (
+        <div key={group}>
+          <p className="mb-2 px-3 font-mono text-[10px] uppercase tracking-[0.2em] text-stone/70">
+            {group}
+          </p>
+          <ul className="space-y-1">
+            {items.map(({ id, label, icon: Icon }) => {
+              const active = section === id;
+              return (
+                <li key={id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSection(id);
+                      setMenuOpen(false);
+                    }}
+                    aria-current={active ? "page" : undefined}
+                    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
+                      active
+                        ? "bg-gold/15 text-gold-soft"
+                        : "text-stone hover:bg-ivory/5 hover:text-ivory"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span className="flex-1 text-left">{label}</span>
+                    {id === "messages" && !!messageCount && (
+                      <span className="rounded-full bg-gold px-2 py-0.5 text-[10px] font-semibold text-ink">
+                        {messageCount}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         </div>
+      ))}
+    </nav>
+  );
+
+  const sidebar = (
+    <div className="flex h-full flex-col">
+      <div className="flex items-center gap-3 border-b border-gold/10 px-6 py-5">
+        <span className="flex h-9 w-9 items-center justify-center rounded-full border border-gold/40 font-display text-sm text-gold">
+          HA
+        </span>
+        <div>
+          <p className="font-display text-base leading-tight text-ivory">Hassan Adam</p>
+          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-stone">Portfolio admin</p>
+        </div>
+      </div>
+      {navList}
+      <div className="space-y-1 border-t border-gold/10 px-3 py-4">
+        <Link
+          to="/"
+          className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-stone transition-colors hover:bg-ivory/5 hover:text-ivory"
+        >
+          <ExternalLink className="h-4 w-4" />
+          View site
+        </Link>
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-stone transition-colors hover:bg-ivory/5 hover:text-ivory"
+        >
+          <LogOut className="h-4 w-4" />
+          Sign out
+        </button>
+        {email && <p className="truncate px-3 pt-2 text-xs text-stone/70">{email}</p>}
+      </div>
+    </div>
+  );
+
+  const { title, subtitle } = TITLES[section];
+
+  return (
+    <div className="admin-shell min-h-screen bg-ink">
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(198,164,106,0.10),transparent_55%)]"
+      />
+
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 border-r border-gold/10 bg-navy/80 backdrop-blur lg:block">
+        {sidebar}
+      </aside>
+
+      <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+        <SheetContent side="left" className="w-72 border-gold/10 bg-navy p-0 text-ivory">
+          <SheetTitle className="sr-only">Admin menu</SheetTitle>
+          {sidebar}
+        </SheetContent>
+      </Sheet>
+
+      <div className="relative lg:pl-64">
+        <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-gold/10 bg-ink/80 px-4 py-4 backdrop-blur md:px-8">
+          <button
+            type="button"
+            className="rounded-lg p-2 text-ivory hover:bg-ivory/5 lg:hidden"
+            onClick={() => setMenuOpen(true)}
+            aria-label="Open menu"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+          <div className="min-w-0">
+            <h1 className="font-display text-2xl text-ivory">{title}</h1>
+            <p className="text-sm text-stone">{subtitle}</p>
+          </div>
+        </header>
+
+        <main className="space-y-6 px-4 py-6 md:px-8 md:py-8">
+          {section === "overview" &&
+            (isLoading ? (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="admin-card h-32 animate-pulse" />
+                ))}
+              </div>
+            ) : (
+              <>
+                <KeyIndicators visitors={visitors} />
+                <VisitorsChart visitors={visitors} />
+                <AudienceBreakdown visitors={visitors} />
+              </>
+            ))}
+          {section === "visitors" && <VisitorManagement />}
+          {section === "activity" && <ActivityLog />}
+          {section === "messages" && <ContactMessages />}
+          {section === "media" && <MediaLibrary />}
+          {section === "gallery" && <PhotoGallery />}
+          {section === "backup" && <BackupRestore />}
+          {section === "export" && <DataExport />}
+          {section === "settings" && (
+            <div className="admin-card p-6">
+              <AdminSettings />
+            </div>
+          )}
+        </main>
       </div>
     </div>
   );
