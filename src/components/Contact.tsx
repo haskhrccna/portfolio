@@ -41,14 +41,14 @@ export const Contact = () => {
         throw supabaseError;
       }
 
-      console.log("Successfully saved to Supabase, sending email...");
-      const { error: emailError } = await supabase.functions.invoke('send-contact-email', {
-        body: JSON.stringify(data)
-      });
-
-      if (emailError) {
-        console.error("Email sending error:", emailError);
-        throw emailError;
+      // The message is saved at this point. The email alert is a bonus: if it
+      // isn't set up or fails, the visitor still sees their message was sent.
+      try {
+        await supabase.functions.invoke('send-contact-email', {
+          body: JSON.stringify(data)
+        });
+      } catch (emailError) {
+        console.warn("Email alert not sent:", emailError);
       }
 
       console.log("Form submission successful!");
@@ -64,7 +64,7 @@ export const Contact = () => {
       toast({
         variant: "destructive",
         title: t('contact.error'),
-        description: error.message || t('contact.errorMessage'),
+        description: t('contact.errorMessage'),
         duration: 5000,
       });
     } finally {
