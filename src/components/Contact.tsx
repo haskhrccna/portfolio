@@ -59,7 +59,7 @@ export const Contact = () => {
         duration: 5000,
       });
       
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error submitting form:', error);
       toast({
         variant: "destructive",
